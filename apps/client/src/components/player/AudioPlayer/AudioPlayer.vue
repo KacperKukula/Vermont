@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
+import { ref } from 'vue';
 import WaveformIcon from '@/assets/icons/player/waveform.svg?component';
 import VolumeMutedIcon from '@/assets/icons/player/volume-muted.svg?component';
 import VolumeIcon from '@/assets/icons/player/volume.svg?component';
@@ -9,89 +9,60 @@ import PlayerControls from './components/PlayerControls.vue';
 import PlayerSlider from './components/PlayerSlider.vue';
 import { secondsToTime } from '@/utils/time';
 
-// const {
-//   audio,
-//   elapsed,
-//   duration,
-//   volume,
-//   muted,
-//   speed,
-//   buffering,
-//   playing,
-//   loading,
-//   busy,
-//   volumeLevel,
-//   status,
-//   syncTime,
-//   syncPreferences,
-//   togglePlayback,
-//   seek,
-//   changeVolume,
-//   toggleMute,
-//   handleEnded,
-//   handleError,
-//   setPlaying
-// } = useAudioPlayback();
+const {
+  audio,
+  elapsed,
+  duration,
+  bufferedEnd,
+  volume,
+  muted,
+  speed,
+  playing,
+  loading,
+  busy,
+  volumeLevel,
+  status,
+  syncTime,
+  syncBuffered,
+  syncPreferences,
+  togglePlayback,
+  seek,
+  changeVolume,
+  toggleMute,
+  handleEnded,
+  handleError,
+  handleEmptied,
+  setPlaying,
+  setLoading,
+  setBuffering
+} = useAudioPlayback();
 
-const downloadController = new AbortController();
+// Position shown while the slider is dragged; the seek is committed once on release.
+const scrubTime = ref<number | null>(null);
 
-onMounted(async () => {
-  try {
-    const response = await fetch('/resources/test.mp3', {
-      signal: downloadController.signal
-    });
-    if (!response.ok) throw new Error(`Download failed: HTTP ${response.status}`);
-    if (!response.body) throw new Error('The download response has no stream.');
-
-    const totalBytes = Number(response.headers.get('Content-Length'));
-    if (!Number.isFinite(totalBytes) || totalBytes <= 0) {
-      throw new Error('The download response has no valid file size.');
-    }
-
-    const reader = response.body.getReader();
-    let downloadedBytes = 0;
-    let lastPercentage = -1;
-    try {
-      console.log('Test audio download: 0%');
-      lastPercentage = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        downloadedBytes += value.byteLength;
-        const percentage = Math.min(100, Math.floor(downloadedBytes / totalBytes * 100));
-        if (percentage !== lastPercentage) {
-          console.log(`Test audio download: ${percentage}%`);
-          lastPercentage = percentage;
-        }
-      }
-    } finally {
-      reader.releaseLock();
-    }
-  } catch (cause) {
-    if (downloadController.signal.aborted) return;
-    console.error('Failed to download test audio:', cause);
-  }
-});
-
-onBeforeUnmount(() => downloadController.abort());
+function commitSeek(seconds: number) {
+  scrubTime.value = null;
+  seek(seconds);
+}
 </script>
 
 <template>
   <section class="audio-player" aria-label="Audio player" :aria-busy="busy">
-    KK
-
-    <!--<audio
+    <audio
       ref="audio"
       preload="metadata"
-      @loadedmetadata="syncTime(); syncPreferences()"
+      @loadstart="setLoading(true)"
+      @loadedmetadata="setLoading(false); syncTime(); syncBuffered(); syncPreferences()"
       @durationchange="syncTime"
       @timeupdate="syncTime"
-      @emptied="elapsed = 0; duration = 0; buffering = false"
-      @waiting="buffering = true"
-      @canplay="buffering = false"
-      @playing="setPlaying(true); buffering = false"
-      @pause="setPlaying(false); buffering = false"
+      @progress="syncBuffered"
+      @emptied="handleEmptied"
+      @seeking="setBuffering(true)"
+      @seeked="setBuffering(false); syncTime(); syncBuffered()"
+      @waiting="setBuffering(true)"
+      @canplay="setBuffering(false)"
+      @playing="setPlaying(true); setBuffering(false)"
+      @pause="setPlaying(false); setBuffering(false)"
       @ended="handleEnded"
       @error="handleError"
     ></audio>
@@ -102,7 +73,7 @@ onBeforeUnmount(() => downloadController.abort());
       </div>
       <div class="audio-player__metadata">
         <span class="audio-player__eyebrow">{{ playing ? 'Now playing' : 'Ready to play' }}</span>
-        <strong class="audio-player__title" :title="current?.title ?? 'example.mp3'">{{ current?.title ?? 'example.mp3' }}</strong>
+        <strong class="audio-player__title" title="example.mp3">example.mp3</strong>
         <span class="audio-player__subtitle" role="status">{{ status }}</span>
       </div>
     </div>
@@ -117,22 +88,25 @@ onBeforeUnmount(() => downloadController.abort());
         @skip="seek(elapsed + $event)"
       />
       <div class="audio-player__timeline">
-        <span class="audio-player__time">{{ secondsToTime(elapsed) }}</span>
+        <span class="audio-player__time">{{ secondsToTime(scrubTime ?? elapsed) }}</span>
         <PlayerSlider
-          :value="elapsed"
+          :value="scrubTime ?? elapsed"
+          :buffered="bufferedEnd"
+          :loading="loading"
           :max="duration || 1"
           :step="0.1"
           :disabled="!duration || loading"
           label="Playback position"
-          :value-text="`${secondsToTime(elapsed)} of ${secondsToTime(duration)}`"
-          @change="seek"
+          :value-text="`${secondsToTime(scrubTime ?? elapsed)} of ${secondsToTime(duration)}`"
+          @change="scrubTime = $event"
+          @commit="commitSeek"
         />
         <span class="audio-player__time">{{ secondsToTime(duration) }}</span>
       </div>
     </div>
 
     <div class="audio-player__settings">
-      <select v-model="speed" class="audio-player__speed" aria-label="Playback speed" title="Playback speed" @change="syncPreferences">
+      <select v-model="speed" class="audio-player__speed" aria-label="Playback speed" title="Playback speed">
         <option v-for="rate in [0.75, 1, 1.25, 1.5, 1.75, 2]" :key="rate" :value="rate">{{ rate }}×</option>
       </select>
       <div class="audio-player__volume">
@@ -150,7 +124,7 @@ onBeforeUnmount(() => downloadController.abort());
           @change="changeVolume"
         />
       </div>
-    </div>-->
+    </div>
   </section>
 </template>
 

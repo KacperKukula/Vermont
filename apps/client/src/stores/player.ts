@@ -20,6 +20,9 @@ export const usePlayerStore = defineStore('player', () => {
   /* Total duration of the audio in seconds */
   const duration = ref(0);
 
+  /* Furthest buffered second of the range that contains the playback position */
+  const bufferedEnd = ref(0);
+
   const volume = ref(0.8);
   const muted = ref(false);
 
@@ -39,14 +42,57 @@ export const usePlayerStore = defineStore('player', () => {
 
   watch([volume, muted, speed], syncPreferences, { flush: 'sync' });
 
+  function attach(element: HTMLAudioElement | null) {
+    file = element;
+    syncPreferences();
+  }
+
   function syncTime() {
     if (!file) return;
     elapsed.value = Number.isFinite(file.currentTime) ? file.currentTime : 0;
     duration.value = Number.isFinite(file.duration) ? file.duration : 0;
   }
 
-  function pause() {
+  function syncBuffered() {
+    if (!file) return;
+    const { buffered, currentTime } = file;
+
+    for (let index = 0; index < buffered.length; index++) {
+      if (currentTime >= buffered.start(index) && currentTime <= buffered.end(index)) {
+        bufferedEnd.value = buffered.end(index);
+        return;
+      }
+    }
+    bufferedEnd.value = currentTime;
+  }
+
+  function resetTimeline() {
+    elapsed.value = 0;
+    duration.value = 0;
+    bufferedEnd.value = 0;
+    buffering.value = false;
+  }
+
+  function setPlaying(value: boolean) {
+    playing.value = value;
+  }
+
+  function setLoading(value: boolean) {
+    loading.value = value;
+  }
+
+  function setBuffering(value: boolean) {
+    buffering.value = value;
+  }
+
+  function playbackError(cause?: unknown) {
     loading.value = false;
+    buffering.value = false;
+    playing.value = false;
+    showError(cause instanceof Error ? cause : 'The audio could not be played.');
+  }
+
+  function pause() {
     file?.pause();
     playing.value = false;
     buffering.value = false;
@@ -55,11 +101,10 @@ export const usePlayerStore = defineStore('player', () => {
   function loadAudioFile(source: string) {
     pause();
     clearError();
-    loading.value = false;
-    elapsed.value = 0;
-    duration.value = 0;
+    resetTimeline();
 
     if (!file) return;
+    loading.value = true;
     file.src = source;
     file.load();
     syncPreferences();
@@ -69,8 +114,9 @@ export const usePlayerStore = defineStore('player', () => {
     if (!file || !file.src) return;
     clearError();
 
-    const err = await catchError( file.play() );
-    console.log(err)
+    const [error] = await catchError(file.play());
+    // A pause or a new source interrupts a pending play() request; that is not a failure.
+    if (error && error.name !== 'AbortError') playbackError(error);
   }
 
   async function togglePlayback() {
@@ -108,8 +154,7 @@ export const usePlayerStore = defineStore('player', () => {
     file?.removeAttribute('src');
     file?.load();
     loading.value = false;
-    elapsed.value = 0;
-    duration.value = 0;
+    resetTimeline();
   }
 
 
@@ -119,13 +164,21 @@ export const usePlayerStore = defineStore('player', () => {
     buffering,
     elapsed,
     duration,
+    bufferedEnd,
     volume,
     muted,
     speed,
     busy,
     volumeLevel,
+    attach,
     syncTime,
+    syncBuffered,
     syncPreferences,
+    resetTimeline,
+    setPlaying,
+    setLoading,
+    setBuffering,
+    playbackError,
     loadAudioFile,
     play,
     pause,

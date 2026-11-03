@@ -1,30 +1,29 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import exampleAudio from '@/assets/example.mp3';
+import { resourcesService } from '@/services/resourcesService';
 import { usePlayerStore } from '@/stores/player';
 
 export function useAudioPlayback() {
   const audioFile = ref<HTMLAudioElement>();
   const player = usePlayerStore();
-  const status = computed(() => player.busy ? 'Loading audio…' : player.current ? 'Your private library' : 'Sample audio · MP3');
+  const status = computed(() => {
+    if (player.loading) return 'Loading audio…';
+    if (player.buffering) return 'Buffering…';
+    return 'Sample audio · MP3';
+  });
 
-  function loadAudioFile(source: string = exampleAudio) {
+  function loadAudioFile(source: string = resourcesService.testAudioUrl) {
     player.loadAudioFile(source);
-  }
-
-  async function togglePlayback() {
-    if (!player.current && !player.audioUrl) loadAudioFile();
-    await player.togglePlayback();
   }
 
   function handleEnded() {
     player.setPlaying(false);
-    player.buffering = false;
+    player.setBuffering(false);
   }
 
   onMounted(() => {
     player.attach(audioFile.value ?? null);
-    if (!player.current && !player.audioUrl) loadAudioFile();
+    loadAudioFile();
   });
 
   onBeforeUnmount(() => {
@@ -38,13 +37,17 @@ export function useAudioPlayback() {
     status,
     loadAudioFile,
     syncTime: player.syncTime,
+    syncBuffered: player.syncBuffered,
     syncPreferences: player.syncPreferences,
-    togglePlayback,
+    togglePlayback: player.togglePlayback,
     seek: player.seek,
     changeVolume: player.setVolume,
     toggleMute: player.toggleMute,
     handleEnded,
     handleError: player.playbackError,
-    setPlaying: player.setPlaying
+    handleEmptied: player.resetTimeline,
+    setPlaying: player.setPlaying,
+    setLoading: player.setLoading,
+    setBuffering: player.setBuffering
   };
 }
