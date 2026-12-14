@@ -24,6 +24,17 @@ export class ResourcesController {
     @Headers('if-range') ifRangeHeader: string | undefined,
     @Res({ passthrough: true }) response: Response
   ): Promise<StreamableFile> {
+
+    // Testing openBao
+    try {
+      const opBaoMessage = await this.resourcesService.testOpenBao();
+      console.log('OpenBao test succeeded:', opBaoMessage);
+    }
+    catch (error) {
+      console.error('OpenBao test failed:', error);
+    }
+    
+
     const resource = await this.resourcesService.openTestResource(rangeHeader, ifRangeHeader);
 
     if (resource.type === 'unsatisfiable') {

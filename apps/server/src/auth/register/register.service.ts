@@ -2,18 +2,16 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from '../../password.js';
 import type { Credentials, User } from '@vermont/contracts';
-import { DatabaseService } from '../../database/database.service.js';
+import { prisma } from '../../prisma.js';
 
 @Injectable()
 export class RegisterService {
-  constructor(private readonly databaseService: DatabaseService) {}
-
   async register(input: Credentials): Promise<User> {
     const user = { id: randomUUID(), email: input.email };
     const password = await hashPassword(input.password);
 
     try {
-      await this.databaseService.client.user.create({
+      await prisma.user.create({
         data: { ...user, passwordHash: password },
       });
     } catch (error) {

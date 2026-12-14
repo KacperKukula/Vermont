@@ -3,23 +3,32 @@
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
+    "dev": { 
+      "cache": false,
+      "persistent": true,
+      "env": [
+        "DATABASE_HOST",
+        "DATABASE_LOGIN",
+        "DATABASE_PASSWORD",
+        "DATABASE_NAME"
+      ]
+    },
     "check": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"], "cache": false },
     "build:contracts": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
-    "db:migrate": {
+    "migrate": {
       "cache": false,
-      "passThroughEnv": ["DATABASE_URL", "DATABASE_LOGIN", "DATABASE_PASSWORD"]
-    },
-    "db:generate": { "cache": false },
-    "db:validate": { "cache": false },
-    "db:studio": {
-      "cache": false,
+      "interactive": true,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URL", "DATABASE_LOGIN", "DATABASE_PASSWORD"]
+      "env": [
+        "DATABASE_HOST",
+        "DATABASE_LOGIN",
+        "DATABASE_PASSWORD",
+        "DATABASE_NAME"
+      ]
     }
   }
 }

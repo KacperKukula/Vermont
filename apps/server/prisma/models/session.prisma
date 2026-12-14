@@ -6,4 +6,5 @@ model Session {
 
   @@index([expiresAt], map: "sessions_expiry_idx")
   @@map("sessions")
+  @@schema("vermont")
 }

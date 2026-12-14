@@ -1,14 +1,12 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { verifyPassword } from '../../password.js';
 import type { Credentials, User } from '@vermont/contracts';
-import { DatabaseService } from '../../database/database.service.js';
+import { prisma } from '../../prisma.js';
 
 @Injectable()
 export class LoginService {
-  constructor(private readonly databaseService: DatabaseService) {}
-
   async login(input: Credentials): Promise<User> {
-    const user = await this.databaseService.client.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { email: input.email },
       select: { id: true, email: true, passwordHash: true },
     });

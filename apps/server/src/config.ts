@@ -3,9 +3,6 @@ import { z } from 'zod';
 const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
-  DATABASE_URL: z.string().optional(),
-  DATABASE_LOGIN: z.string().optional(),
-  DATABASE_PASSWORD: z.string().optional(),
   COOKIE_SECURE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   R2_ENDPOINT: z.string().optional(),
   R2_BUCKET: z.string().optional(),

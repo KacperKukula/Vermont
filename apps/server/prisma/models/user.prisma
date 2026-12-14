@@ -7,4 +7,5 @@ model User {
   assets       Asset[]
 
   @@map("users")
+  @@schema("vermont")
 }

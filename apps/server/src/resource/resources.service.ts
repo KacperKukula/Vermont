@@ -26,6 +26,34 @@ const MP3_MIME_TYPE = 'audio/mpeg';
 
 @Injectable()
 export class ResourcesService {
+
+  /**
+   * Writes and reads back a secret through the OpenBao HTTP API (dev-mode KV v2 mounted at "secret/").
+   */
+  async testOpenBao(): Promise<unknown> {
+    const address = process.env.OPENBAO_ADDR;
+    const token = process.env.OPENBAO_TOKEN;
+
+    if (!address) throw new Error('OPENBAO_ADDR is not set');
+    if (!token) throw new Error('OPENBAO_TOKEN is not set');
+
+    const url = `${address}/v1/secret/data/vermont-test`;
+    const headers = { 'X-Vault-Token': token, 'Content-Type': 'application/json' };
+
+    const writeResponse = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ data: { hello: 'world' } })
+    });
+    if (!writeResponse.ok) throw new Error(`OpenBao write failed: ${writeResponse.status}`);
+
+    const readResponse = await fetch(url, { headers });
+    if (!readResponse.ok) throw new Error(`OpenBao read failed: ${readResponse.status}`);
+
+    const body = await readResponse.json();
+    return body.data.data;
+  }
+
   getExampleFilePath(): string {
     return fileURLToPath(new URL('../../assets/example.mp3', import.meta.url));
   }

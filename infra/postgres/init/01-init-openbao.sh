@@ -1,0 +1,8 @@
+#!/bin/bash
+set -e
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname "$POSTGRES_DB" \
+    -c "CREATE USER $OPENBAO_DB_USER WITH PASSWORD '$OPENBAO_DB_PASSWORD';" \
+    -c "CREATE DATABASE $OPENBAO_DB OWNER $OPENBAO_DB_USER;"

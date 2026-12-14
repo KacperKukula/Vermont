@@ -5,6 +5,5 @@
     "build": "npm run build",
     "check": "npm run check",
     "test": "npm run test",
-    "db:migrate": "npm run db:migrate"
   }
 }

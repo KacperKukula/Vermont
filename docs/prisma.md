@@ -4,17 +4,19 @@ Run all commands from the repository root. The four root `db:*` commands run thr
 
 ## Everyday commands
 
-| Task | Command |
-| --- | --- |
-| Regenerate the client | `npm run db:generate` |
-| Validate the schema | `npm run db:validate` |
-| Apply SQL migrations | `npm run db:migrate` |
-| Browse database records | `npm run db:studio` |
-| Check server types | `npm run check -- --filter=@vermont/server` |
-| Run server tests | `npm run test -- --filter=@vermont/server` |
-| Run database integration tests | `npm run test:prisma -w @vermont/server` |
+| Task                           | Command                                     |
+| ------------------------------ | ------------------------------------------- |
+| Regenerate the client          | `npm run db:generate`                       |
+| Validate the schema            | `npm run db:validate`                       |
+| Apply SQL migrations           | `npm run db:migrate`                        |
+| Browse database records        | `npm run db:studio`                         |
+| Check server types             | `npm run check -- --filter=@vermont/server` |
+| Run server tests               | `npm run test -- --filter=@vermont/server`  |
+| Run database integration tests | `npm run test:prisma -w @vermont/server`    |
 
-Build, check, dev, and test commands generate the client automatically. Do not edit or commit `apps/server/src/generated/prisma/`. Generation and validation need no running database.
+Do not edit or commit `apps/server/src/generated/prisma/`.
+
+<b>Generation and validation need no running database.</b>
 
 For migrations, Studio, and database integration tests, start PostgreSQL and configure `DATABASE_URL` in the root `.env`. Use `DATABASE_LOGIN` and `DATABASE_PASSWORD` for optional credential overrides. Apply migrations before integration tests; R2 credentials are unnecessary.
 
@@ -24,7 +26,8 @@ The current migration history belongs to the SQL runner invoked by `npm run db:m
 
 ### Development
 
-1. Start PostgreSQL with `docker compose -f infra/compose.dev.yaml up -d` and configure the root `.env` for your development database.
+1. Make sure PostgreSQL is running and the root `.env` is configured for your development database.
+
 2. Add the next numbered `.sql` file in `apps/server/migrations/`, for example `003_add_asset_description.sql`. Add new files for subsequent changes; do not edit migrations already applied to another environment.
 3. Update the matching model file in `apps/server/prisma/models/` (one model per file). Keep shared generator and datasource settings in `apps/server/prisma/schema.prisma`. Keep database names mapped with `@map` / `@@map` and check constraints in SQL.
 4. Validate, apply the migration, regenerate the client, and verify the server:

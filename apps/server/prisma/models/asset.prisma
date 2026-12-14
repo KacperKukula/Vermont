@@ -11,4 +11,5 @@ model Asset {
 
   @@index([userId, createdAt(sort: Desc)], map: "assets_user_idx")
   @@map("assets")
+  @@schema("vermont")
 }
